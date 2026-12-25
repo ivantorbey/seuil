@@ -27,6 +27,9 @@ class WhatsAppUsage(private val context: Context) {
         lastPassAt == 0L ||
             Visits.needsPause(events(lastPassAt, now).filterNot(::isCall), lastPassAt, now, returnDelayMs)
 
+    /** WhatsApp est-il toujours affiché, sachant qu'il l'était à [since] ? */
+    fun stillVisible(since: Long): Boolean = Visits.stillVisible(events(since, System.currentTimeMillis()))
+
     /** Heure de fermeture du dernier écran d'appel de l'heure écoulée. */
     fun lastCallScreenEnd(now: Long = System.currentTimeMillis()): Long? =
         events(now - 60 * 60 * 1000L, now).lastOrNull { isCall(it) && !it.resumed }?.time

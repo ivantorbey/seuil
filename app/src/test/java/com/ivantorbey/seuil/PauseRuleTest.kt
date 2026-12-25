@@ -99,6 +99,16 @@ class PauseRuleTest {
         assertEquals(NOTHING, rule.onMode(MODE_NORMAL))
     }
 
+    @Test fun `sonnerie signalee par le systeme pendant la pause, appel refuse`() {
+        assertEquals(PAUSE, window(home))
+        assertEquals(NOTHING, rule.onSystemCall(true))
+        assertEquals(true, rule.inCall)
+        rule.onPauseInterruptedByCall()
+        assertEquals(IGNORED_CALL, window(home))
+        assertEquals(START_AFTER_CALL_TIMER, rule.onSystemCall(false))
+        assertEquals(PAUSE, rule.onAfterCallTimer(locked = false))
+    }
+
     @Test fun `ouverture pendant un appel classique`() {
         rule.onMode(MODE_IN_CALL)
         assertEquals(IGNORED_CALL, window(home, MODE_IN_CALL))

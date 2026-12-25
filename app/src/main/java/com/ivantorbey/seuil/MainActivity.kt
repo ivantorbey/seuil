@@ -1,14 +1,16 @@
 package com.ivantorbey.seuil
 
+import android.Manifest
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
@@ -22,8 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,8 +40,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val colors = if (isSystemInDarkTheme()) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
-            MaterialTheme(colorScheme = colors) {
+            SeuilTheme {
                 Surface(Modifier.fillMaxSize()) { HomeScreen() }
             }
         }
@@ -58,10 +57,15 @@ private fun HomeScreen() {
     val stats = remember { DayStats(context) }
     var usageAllowed by remember { mutableStateOf(usage.allowed) }
     var openings by remember { mutableStateOf(stats.openings) }
+    var renunciations by remember { mutableStateOf(stats.renunciations) }
+    var seesCalls by remember { mutableStateOf(canSeeCalls(context)) }
+    val askPhone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { seesCalls = it }
     var minutes by remember { mutableStateOf(0L) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         usageAllowed = usage.allowed
         openings = stats.openings
+        renunciations = stats.renunciations
+        seesCalls = canSeeCalls(context)
         minutes = if (usageAllowed) usage.todayMs() / 60_000 else 0L
         enabled = isServiceEnabled(context)
         lines = Journal.lastLines(context, JOURNAL_LINES)
@@ -84,11 +88,16 @@ private fun HomeScreen() {
                 "Ouvert $openings fois · $minutes min passées",
                 style = MaterialTheme.typography.headlineSmall,
             )
+            Text("Dont $renunciations renoncements")
         } else {
             Text("Pour compter les ouvertures et le temps passé, autorise Seuil dans l'accès aux données d'utilisation.")
             Button(onClick = { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }) {
                 Text("Accès aux données d'utilisation")
             }
+        }
+        if (!seesCalls) {
+            Text("Pour que la pause ne cache pas un appel qui sonne, autorise l'accès au téléphone. Seuil ne lit ni les numéros ni l'historique.")
+            Button(onClick = { askPhone.launch(Manifest.permission.READ_PHONE_STATE) }) { Text("Détecter les appels") }
         }
         Text("Journal", style = MaterialTheme.typography.titleMedium)
         Row {

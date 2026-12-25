@@ -27,7 +27,10 @@ class PauseRule(private var mode: Int) {
     /** Vrai si l'appel en cours a mené dans WhatsApp : lire un vocal à l'oreille change aussi le mode audio. */
     private var enteredDuringCall = false
 
-    private val inCall get() = callScreen || mode in CALL_MODES
+    /** Appel connu du système, sonnerie comprise. Toujours faux sans l'autorisation « Téléphone ». */
+    private var systemCall = false
+
+    val inCall get() = callScreen || systemCall || mode in CALL_MODES
 
     fun onWindow(className: String, currentMode: Int, locked: Boolean): Decision {
         val wasInCall = inCall
@@ -76,6 +79,23 @@ class PauseRule(private var mode: Int) {
             return NOTHING
         }
         return if (wasInCall) callEnded() else NOTHING
+    }
+
+    fun onSystemCall(active: Boolean): Decision {
+        if (active == systemCall) return NOTHING
+        val wasInCall = inCall
+        systemCall = active
+        if (inCall) {
+            waitingAfterCall = false
+            waitingForUnlock = false
+            return NOTHING
+        }
+        return if (wasInCall) callEnded() else NOTHING
+    }
+
+    /** Un appel a fait disparaître la pause : elle sera reproposée après, si WhatsApp est resté affiché. */
+    fun onPauseInterruptedByCall() {
+        enteredDuringCall = true
     }
 
     /** À appeler quand le délai après appel est écoulé. */

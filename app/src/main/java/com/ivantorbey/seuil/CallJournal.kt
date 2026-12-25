@@ -1,13 +1,17 @@
 package com.ivantorbey.seuil
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.app.KeyguardManager
 import android.content.Context
+import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.AudioPlaybackConfiguration
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.telecom.TelecomManager
 import android.util.Log
 import java.io.File
 import java.time.LocalDateTime
@@ -35,12 +39,16 @@ object Journal {
     }
 }
 
+fun canSeeCalls(context: Context) =
+    context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
+
 /**
- * Étape 2 : note les signaux d'appel (la règle est dans [PauseRule]) et transmet les changements de mode audio.
+ * Note les signaux d'appel (la règle est dans [PauseRule]) et transmet les changements de mode audio.
  */
 class CallProbe(private val context: Context, private val onMode: (Int) -> Unit) {
     private val audio = context.getSystemService(AudioManager::class.java)
     private val keyguard = context.getSystemService(KeyguardManager::class.java)
+    private val telecom = context.getSystemService(TelecomManager::class.java)
     private val power = context.getSystemService(PowerManager::class.java)
 
     private val modeListener = AudioManager.OnModeChangedListener { newMode ->
@@ -59,6 +67,11 @@ class CallProbe(private val context: Context, private val onMode: (Int) -> Unit)
     }
 
     val mode: Int get() = audio.mode
+    /** Appel en cours ou qui sonne, d'après Android. Faux si l'autorisation « Téléphone » n'est pas accordée. */
+    val systemCall: Boolean
+        @SuppressLint("MissingPermission")
+        get() = canSeeCalls(context) && telecom.isInCall
+
     val locked: Boolean get() = !power.isInteractive || keyguard.isKeyguardLocked
 
     fun start() {
@@ -80,7 +93,7 @@ class CallProbe(private val context: Context, private val onMode: (Int) -> Unit)
         }
         Journal.add(
             context,
-            "$what | mode=${modeName(audio.mode)} | sons=${describe(audio.activePlaybackConfigurations)} | écran=$screen",
+            "$what | mode=${modeName(audio.mode)} | sons=${describe(audio.activePlaybackConfigurations)} | appel système=${if (canSeeCalls(context)) systemCall else "?"} | écran=$screen",
         )
     }
 

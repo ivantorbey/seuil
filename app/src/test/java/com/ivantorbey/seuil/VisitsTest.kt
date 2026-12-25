@@ -27,5 +27,12 @@ class VisitsTest {
     @Test fun `retour apres 3 min, evenement pas encore enregistre`() = assertTrue(needs(8 * min, off(5 * min)))
     @Test fun `retours courts successifs`() =
         assertFalse(needs(8 * min, off(5 * min), on(6 * min), off(7 * min), on(8 * min)))
+    @Test fun `toujours affiche`() {
+        assertTrue(Visits.stillVisible(emptyList()))
+        assertTrue(Visits.stillVisible(listOf(on(1), off(2), on(3, "Chat"))))
+        assertFalse(Visits.stillVisible(listOf(on(1), off(2))))
+        assertFalse(Visits.stillVisible(listOf(off(2))))
+    }
+
     @Test fun `tres ancienne entree`() = assertTrue(needs(13 * 60 * min))
 }

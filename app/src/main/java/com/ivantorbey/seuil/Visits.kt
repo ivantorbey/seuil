@@ -45,6 +45,13 @@ object Visits {
         return now - lastSeen > returnDelayMs
     }
 
+    /** WhatsApp est-il affiché à la fin de [events] ? Sans événement, rien n'a changé : il l'est toujours. */
+    fun stillVisible(events: List<ScreenEvent>): Boolean {
+        val visible = mutableSetOf<String>()
+        events.forEach { if (it.resumed) visible += it.className else visible -= it.className }
+        return events.isEmpty() || visible.isNotEmpty()
+    }
+
     /** Au-delà, on redemande une pause sans relire un trop long historique. */
     private const val MAX_VISIT_MS = 12 * 60 * 60 * 1000L
 }
