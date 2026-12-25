@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Seuil</string>
+    <string name="service_description">Détecte l\'ouverture de WhatsApp pour proposer une pause. Seuil ne lit pas le contenu de l\'écran et n\'a pas accès à Internet.</string>
+</resources>

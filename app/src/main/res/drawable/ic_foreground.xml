@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Une porte entrouverte : le seuil. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#F3E9D2"
+        android:pathData="M38,32h32v44h-4v-40h-24v40h-4z" />
+    <path
+        android:fillColor="#E0A458"
+        android:pathData="M42,36l16,5v39l-16,-4z" />
+    <path
+        android:fillColor="#23413A"
+        android:pathData="M53,57a1.6,1.6 0,1 1,0 3.2a1.6,1.6 0,1 1,0 -3.2z" />
+</vector>
