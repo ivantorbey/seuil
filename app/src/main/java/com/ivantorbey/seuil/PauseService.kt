@@ -33,8 +33,9 @@ class PauseService : AccessibilityService() {
     private lateinit var rule: PauseRule
     private lateinit var usage: WhatsAppUsage
     private lateinit var stats: DayStats
+    private lateinit var settings: Settings
     private var connected = false
-    private val afterCall = Runnable { apply(rule.onAfterCallTimer(probe.locked), "10 s après l'appel") }
+    private val afterCall = Runnable { apply(rule.onAfterCallTimer(probe.locked), "après l'appel") }
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
@@ -60,6 +61,7 @@ class PauseService : AccessibilityService() {
     override fun onServiceConnected() {
         usage = WhatsAppUsage(this)
         stats = DayStats(this)
+        settings = Settings(this)
         probe = CallProbe(this) { mode -> apply(rule.onMode(mode), "") }
         rule = PauseRule(probe.mode)
         probe.start()
@@ -90,7 +92,8 @@ class PauseService : AccessibilityService() {
                 } else {
                     0L
                 }
-                val delay = (AFTER_CALL_DELAY_MS - elapsed).coerceIn(0L, AFTER_CALL_DELAY_MS)
+                val fullDelay = settings.afterCallSeconds * 1_000L
+                val delay = (fullDelay - elapsed).coerceIn(0L, fullDelay)
                 Journal.add(this, "=> appel terminé, délai de ${delay / 1000} s")
                 handler.removeCallbacks(afterCall)
                 handler.postDelayed(afterCall, delay)
@@ -141,14 +144,14 @@ class PauseService : AccessibilityService() {
             showBanner("Seuil : autorise l'accès aux données d'utilisation")
             return
         }
-        if (!usage.needsPause(stats.lastPassAt, RETURN_DELAY_MS)) {
+        if (!usage.needsPause(stats.lastPassAt, settings.returnDelayMinutes * 60_000L)) {
             Journal.add(this, "=> rien : même visite")
             return
         }
 
         stats.addOpening()
         val content = ContentStore.load(this)
-        val factory = ExerciseFactory(content)
+        val factory = ExerciseFactory(content, seconds = settings::seconds)
         val header = "Ouvert ${stats.openings} fois aujourd'hui · ${usage.todayMs() / 60_000} min passées"
         val question = nextQuestion(content)
         overlayShownAt = System.currentTimeMillis()
@@ -170,8 +173,7 @@ class PauseService : AccessibilityService() {
 
     private fun nextExercise(factory: ExerciseFactory): Exercise {
         val lastType = ExerciseType.entries.find { it.name == memory.getString(LAST_TYPE, null) }
-        val enabled = ExerciseType.entries.filter { it.enabledByDefault }.toSet()
-        val exercise = factory.next(DEFAULT_LEVEL, enabled, lastType, memory.getString(LAST_EXERCISE, null))
+        val exercise = factory.next(settings.level, settings.enabledTypes, lastType, memory.getString(LAST_EXERCISE, null))
         memory.edit().putString(LAST_TYPE, exercise.type.name).putString(LAST_EXERCISE, exercise.key).apply()
         return exercise
     }
@@ -274,15 +276,12 @@ class PauseService : AccessibilityService() {
 
     private companion object {
         const val OPENING = "ouverture"
-        const val RETURN_DELAY_MS = 2 * 60_000L
-        const val AFTER_CALL_DELAY_MS = 10_000L
         const val WARNING_DEBOUNCE_MS = 3_000L
         const val WATCH_MS = 500L
         const val SETTLE_MS = 1_500L
 
         /** L'affichage de WhatsApp précède de peu celui de la pause. */
         const val OPENING_MARGIN_MS = 3_000L
-        const val DEFAULT_LEVEL = 2
         const val LAST_QUESTION = "question"
         const val LAST_TYPE = "type"
         const val LAST_EXERCISE = "exercice"

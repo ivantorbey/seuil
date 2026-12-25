@@ -63,4 +63,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
 
     testImplementation(libs.junit)
+    // android.jar ne fournit que des coquilles vides de org.json aux tests.
+    testImplementation(libs.json)
 }

@@ -3,15 +3,18 @@ package com.ivantorbey.seuil
 import java.text.Normalizer
 import kotlin.random.Random
 
-enum class ExerciseType(val title: String, val enabledByDefault: Boolean = true) {
+/** [defaultSeconds] vaut 0 pour les exercices sans durée. */
+enum class ExerciseType(val title: String, val enabledByDefault: Boolean = true, val defaultSeconds: Int = 0) {
     CALCULATION("Calcul mental"),
     SEQUENCE("Suite logique"),
-    MEMORY("Mémoire"),
+    MEMORY("Mémoire", defaultSeconds = 5),
     ANAGRAM("Anagramme"),
     TRUE_FALSE("Vrai ou faux ?"),
-    GROUNDING("Ancrage"),
-    BREATHING("Respiration", enabledByDefault = false),
-    LOOK_FAR("Regard au loin", enabledByDefault = false),
+    GROUNDING("Ancrage sensoriel", defaultSeconds = 20),
+    BREATHING("Respiration", enabledByDefault = false, defaultSeconds = 30),
+    LOOK_FAR("Regard au loin", enabledByDefault = false, defaultSeconds = 20),
+    STRETCHING("Étirement", enabledByDefault = false, defaultSeconds = 30),
+    SQUATS("Squats", enabledByDefault = false, defaultSeconds = 30),
 }
 
 enum class Check { RIGHT, WRONG, OTHER_WORD }
@@ -28,7 +31,7 @@ data class NumberExercise(override val type: ExerciseType, val prompt: String, v
     fun check(input: String) = if (input.trim().toIntOrNull() == answer) Check.RIGHT else Check.WRONG
 }
 
-data class MemoryExercise(val digits: String) : Exercise {
+data class MemoryExercise(val digits: String, val seconds: Int = 5) : Exercise {
     override val type get() = ExerciseType.MEMORY
     override val key get() = digits
     fun check(input: String) = if (input.filterNot { it.isWhitespace() } == digits) Check.RIGHT else Check.WRONG
@@ -64,7 +67,11 @@ data class TimedExercise(override val type: ExerciseType, val instruction: Strin
 fun plainLetters(text: String): String =
     Normalizer.normalize(text, Normalizer.Form.NFD).filter { it.isLetter() }.uppercase()
 
-class ExerciseFactory(private val content: Content, private val random: Random = Random.Default) {
+class ExerciseFactory(
+    private val content: Content,
+    private val random: Random = Random.Default,
+    private val seconds: (ExerciseType) -> Int = { it.defaultSeconds },
+) {
 
     /** [level] de 1 à 3. Le type change à chaque fois si plusieurs sont actifs. */
     fun next(level: Int, enabled: Set<ExerciseType>, lastType: ExerciseType?, lastKey: String?): Exercise {
@@ -81,15 +88,17 @@ class ExerciseFactory(private val content: Content, private val random: Random =
     private fun create(type: ExerciseType, level: Int): Exercise = when (type) {
         ExerciseType.CALCULATION -> calculation(level)
         ExerciseType.SEQUENCE -> sequence(level)
-        ExerciseType.MEMORY -> MemoryExercise(List(4 + level) { random.nextInt(10) }.joinToString(""))
+        ExerciseType.MEMORY -> MemoryExercise(List(4 + level) { random.nextInt(10) }.joinToString(""), seconds(type))
         ExerciseType.ANAGRAM -> anagram(level)
         ExerciseType.TRUE_FALSE ->
             TrueFalseExercise(content.facts.filter { it.level == level }.ifEmpty { content.facts }.random(random))
         ExerciseType.GROUNDING -> TimedExercise(
-            type, "Nomme, à voix haute ou dans ta tête :\n5 choses que tu vois,\n4 que tu entends,\n3 que tu sens.", 20,
+            type, "Nomme, à voix haute ou dans ta tête :\n5 choses que tu vois,\n4 que tu entends,\n3 que tu sens.", seconds(type),
         )
-        ExerciseType.BREATHING -> TimedExercise(type, "Fais 5 respirations lentes, par le ventre.", 30)
-        ExerciseType.LOOK_FAR -> TimedExercise(type, "Regarde le point le plus éloigné possible.", 20)
+        ExerciseType.BREATHING -> TimedExercise(type, "Fais 5 respirations lentes, par le ventre.", seconds(type))
+        ExerciseType.LOOK_FAR -> TimedExercise(type, "Regarde le point le plus éloigné possible.", seconds(type))
+        ExerciseType.STRETCHING -> TimedExercise(type, "Étire doucement la nuque et les épaules.", seconds(type))
+        ExerciseType.SQUATS -> TimedExercise(type, "Fais 10 squats.", seconds(type))
     }
 
     private fun between(from: Int, to: Int) = random.nextInt(from, to + 1)

@@ -206,12 +206,12 @@ private fun MemoryStep(exercise: MemoryExercise, result: Check?, onResult: (Chec
     var hidden by remember { mutableStateOf(false) }
     when {
         !started -> {
-            Text("Retiens ${exercise.digits.length} chiffres affichés pendant 5 secondes, puis retape-les.")
+            Text("Retiens ${exercise.digits.length} chiffres affichés pendant ${exercise.seconds} secondes, puis retape-les.")
             Button(onClick = { started = true }) { Text("Commencer") }
         }
         !hidden -> {
             Text(exercise.digits.toList().joinToString(" "), style = MaterialTheme.typography.displaySmall)
-            Countdown(5) { hidden = true }
+            Countdown(exercise.seconds) { hidden = true }
         }
         else -> AnswerField(result, KeyboardType.Number, "Les ${exercise.digits.length} chiffres") { onResult(exercise.check(it)) }
     }

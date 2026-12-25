@@ -1,6 +1,6 @@
 # Seuil
 
-Une pause consciente avant d'ouvrir WhatsApp, sur Android 13 et plus. Projet personnel, en cours de développement.
+Une pause consciente avant d'ouvrir WhatsApp, sur Android 13 et plus. Projet personnel.
 
 ## État
 
@@ -8,9 +8,9 @@ Une pause consciente avant d'ouvrir WhatsApp, sur Android 13 et plus. Projet per
 - [x] Détection des appels WhatsApp : rien ne s'affiche pendant un appel
 - [x] Compteur d'ouvertures et temps passé aujourd'hui
 - [x] Écran de pause : une question, un exercice, puis « Renoncer » ou « Entrer »
-- [ ] Réglages
+- [x] Réglages : délais, difficulté, exercices, questions, import et export du contenu
 
-Les questions, les 100 mots d'anagramme et les 100 vrai/faux sont dans `app/src/main/assets/contenu.json`.
+Les questions, les 100 mots d'anagramme et les 100 vrai/faux sont dans `app/src/main/assets/contenu.json`. Dans l'app, *Réglages* permet de modifier les questions, et d'exporter puis réimporter ce fichier pour changer le reste.
 
 ## Vie privée
 
